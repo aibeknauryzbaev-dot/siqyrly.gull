@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Сиқырлы гүл — 8 Наурыз викторинасы</title>
+    <style>
+        /* ================= НЕГІЗГІ СТИЛЬДЕР ================= */
+        :root {
+            --bg-color: #fdf6e3;
+            --text-color: #2d3436;
+            --primary: #e84393;
+            --secondary: #fd79a8;
+            --center-color: #feca57;
+            --success: #00b894;
+            --danger: #d63031;
+            --answered: #b2bec3;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            user-select: none; /* Тақтада кездейсоқ мәтін белгіленбеуі үшін */
+            overflow-x: hidden;
+        }
+
+        /* Жоғарғы ескерту */
+        .fullscreen-tip {
+            background-color: #ffeaa7;
+            color: #d35400;
+            text-align: center;
+            padding: 8px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        /* Бас мәзір және Ұпай */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 50px;
+            background: white;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            z-index: 10;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 2.5rem;
+            color: var(--primary);
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .score-board {
+            font-size: 2.5rem;
+            font-weight: bold;
+            background: var(--primary);
+            color: white;
+            padding: 10px 30px;
+            border-radius: 20px;
+            box-shadow: 0 4px 10px rgba(232, 67, 147, 0.3);
+        }
+
+        /* ================= ОЙЫН АЛАҢЫ (ГҮЛ) ================= */
+        .game-area {
+            flex-grow: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .flower-container {
+            position: relative;
+            width: 0; 
+            height: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .flower-center {
+            position: absolute;
+            width: 140px;
+            height: 140px;
+            background: radial-gradient(circle, #feca57, #ff9f43);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.6rem;
+            font-weight: bold;
+            color: #fff;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(254, 202, 87, 0.6);
+            z-index: 5;
+            line-height: 1.2;
+        }
+
+        .petal {
+            position: absolute;
+            width: 110px;
+            height: 160px;
+            background: radial-gradient(circle at top, var(--secondary), var(--primary));
+            border-radius: 50%; /* Сопақша пішін - күлте */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease, filter 0.3s ease;
+            z-index: 1;
+            transform-origin: center;
+        }
+
+        /* Күлте ішіндегі сан (ол айналмау үшін) */
+        .petal span {
+            font-size: 2.8rem;
+            font-weight: bold;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            pointer-events: none;
+        }
+
+        /* Басылған күлтенің түсі */
+        .petal.answered {
+            background: var(--answered);
+            cursor: not-allowed;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.2);
+        }
+
+        .petal:hover:not(.answered) {
+            filter: brightness(1.1);
+        }
+
+        /* Анимация: Click кезінде секіру */
+        .bounce {
+            animation: bounceAnim 0.3s ease;
+        }
+        @keyframes bounceAnim {
+            0% { transform: scale(1); }
+            50% { transform: scale(0.8); }
+            100% { transform: scale(1); }
+        }
+
+        /* ================= ТӨМЕНГІ БАСҚАРУ ПАНЕЛІ ================= */
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            padding: 20px;
+            background: white;
+            box-shadow: 0 -4px 6px rgba(0,0,0,0.05);
+            z-index: 10;
+        }
+
+        button {
+            font-family: inherit;
+            font-size: 1.8rem;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        button:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .btn-restart { background-color: #0984e3; color: white; }
+        .btn-shuffle { background-color: #6c5ce7; color: white; }
+
+        /* ================= НҰСҚАУЛЫҚ ================= */
+        .instructions {
+            text-align: center;
+            padding: 15px;
+            font-size: 1.2rem;
+            background: #dfe6e9;
+            color: #2d3436;
+        }
+
+        /* ================= МОДАЛДЫ ТЕРЕЗЕ (POP-UP) ================= */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.6);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: white;
+            width: 80%;
+            max-width: 900px;
+            padding: 40px;
+            border-radius: 30px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            position: relative;
+            animation: modalFadeIn 0.3s ease;
+        }
+
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            font-size: 3rem;
+            color: #b2bec3;
+            cursor: pointer;
+            line-height: 1;
+            transition: color 0.2s;
+        }
+        .close-btn:hover { color: var(--danger); }
+
+        .modal-question {
+            font-size: 2.8rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 30px;
+            margin-top: 20px;
+        }
+
+        .modal-answer {
+            font-size: 2.2rem;
+            color: #0984e3;
+            margin-bottom: 40px;
+            padding: 20px;
+            background: #eccc68;
+            border-radius: 15px;
+            display: none; /* Басында жасырын тұрады */
+        }
+
+        .btn-show-answer {
+            background-color: var(--primary);
+            color: white;
+            font-size: 2rem;
+            padding: 20px 50px;
+        }
+
+        .answer-actions {
+            display: none; /* Жауап ашылғанда ғана көрінеді */
+            justify-content: center;
+            gap: 40px;
+        }
+
+        .btn-correct { background-color: var(--success); color: white; font-size: 2rem; }
+        .btn-incorrect { background-color: var(--danger); color: white; font-size: 2rem; }
+
+        /* ================= КОНФЕТТИ АНИМАЦИЯСЫ ================= */
+        #confetti-container {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            pointer-events: none;
+            z-index: 9999;
+            overflow: hidden;
+        }
+
+        .confetti-piece {
+            position: absolute;
+            width: 15px;
+            height: 15px;
+            top: -20px;
+            opacity: 0.8;
+            animation: fall linear forwards;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(110vh) rotate(720deg);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Жоғарғы ескерту -->
+    <div class="fullscreen-tip">💡 Нұсқау: Ойынды үлкен тақтада ашу үшін пернетақтадан F11 басып, толық экранға шығарыңыз.</div>
+
+    <!-- Тақырып және Ұпай -->
+    <header>
+        <h1>🌸 8 Наурыз — Сиқырлы гүл</h1>
+        <div class="score-board" id="scoreDisplay">Ұпай: 0</div>
+    </header>
+
+    <!-- Негізгі ойын алаңы -->
+    <main class="game-area">
+        <div class="flower-container" id="flowerContainer">
+            <div class="flower-center">8<br>Наурыз</div>
+            <!-- Күлтелер (petals) JavaScript арқылы құрылады -->
+        </div>
+    </main>
+
+    <!-- Төменгі басқару батырмалары -->
+    <div class="controls">
+        <button class="btn-restart" onclick="restartGame()">🔄 Қайта бастау</button>
+        <button class="btn-shuffle" onclick="shuffleGame()">🔀 Араластыр</button>
+    </div>
+
+    <!-- Қысқаша нұсқаулық -->
+    <footer class="instructions">
+        <strong>Ойын ережесі:</strong> Кез келген күлтені басыңыз ➔ Сұраққа жауап беріңіз ➔ «Жауапты көрсету» батырмасын басып тексеріңіз ➔ Дұрыс жауап үшін ұпай алыңыз!
+    </footer>
+
+    <!-- Модалды терезе (Сұрақ-жауап) -->
+    <div class="modal-overlay" id="quizModal" onclick="handleOutsideClick(event)">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+            <div class="modal-question" id="modalQuestion">Сұрақ мәтіні осында тұрады...</div>
+            
+            <button class="btn-show-answer" id="btnShowAnswer" onclick="showAnswer()">Жауапты көрсету</button>
+            
+            <div class="modal-answer" id="modalAnswer">Жауап осында шығады...</div>
+            
+            <div class="answer-actions" id="answerActions">
+                <button class="btn-correct" onclick="handleAnswer(true)">✅ Дұрыс</button>
+                <button class="btn-incorrect" onclick="handleAnswer(false)">❌ Қате</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Конфетти контейнері -->
+    <div id="confetti-container"></div>
+
+    <script>
+        /* ================= ДЕРЕКТЕР БАЗАСЫ ================= */
+        const originalQuestions = [
+            {
+                q: "Анаңа айтатын 3 жылы сөз жаз/айт.",
+                a: "Үлгі: Анашым, сіз ең мейірімдісіз! Сізді жақсы көремін! Рақмет сізге!"
+            },
+            {
+                q: "8 наурызда кімдерді құттықтаймыз?",
+                a: "Ана, әже, әпке, ұстаз апайларымызды және барлық қыз-келіншектерді."
+            },
+            {
+                q: "Үйде анаңа қалай көмектесесің?",
+                a: "Ыдыс жуу, бөлме жинау, су әкелу, кіші бауырларға қарау…"
+            },
+            {
+                q: "Анаңның ең жақсы қасиеті қандай?",
+                a: "Үлгі: Мейірімді, қамқор, шыдамды, ақылды (өз жауабыңды айт)."
+            },
+            {
+                q: "Анаңа сыйлық ретінде не істей аласың?",
+                a: "Ашықхат жасау, гүл сыйлау, өлең оқу, үй шаруасына көмектесу."
+            },
+            {
+                q: "Әжеңе қандай тілек айтар едің?",
+                a: "Денсаулық, ұзақ ғұмыр, әрдайым күліп жүруін тілеймін!"
+            },
+            {
+                q: "Ұстаз апайға бір сөйлемдік құттықтау құрастыр.",
+                a: "Үлгі: Ұстазым, мерекеңіз құтты болсын! Еңбегіңізге рақмет!"
+            },
+            {
+                q: "Бүгін бір жақсы іс жаса: қандай?",
+                a: "Анама көмектесу, жылы сөз айту, тәртіп сақтау, досыңа жәрдем беру."
+            }
+        ];
+
+        /* ================= АЙНЫМАЛЫЛАР ================= */
+        let gameQuestions = [...originalQuestions];
+        let score = 0;
+        let answeredPetals = new Set(); // Жауап берілген күлтелердің индекстері
+        let currentPetalIndex = null;   // Қазір ашылып тұрған күлте
+        
+        // Гүл күлтелерінің радиусы (ортасынан қашықтығы)
+        const PETAL_RADIUS = 160; 
+
+        // DOM элементтер
+        const flowerContainer = document.getElementById('flowerContainer');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const quizModal = document.getElementById('quizModal');
+        const modalQuestion = document.getElementById('modalQuestion');
+        const modalAnswer = document.getElementById('modalAnswer');
+        const btnShowAnswer = document.getElementById('btnShowAnswer');
+        const answerActions = document.getElementById('answerActions');
+        const confettiContainer = document.getElementById('confetti-container');
+
+        /* ================= ОЙЫНДЫ БАСТАУ (INIT) ================= */
+        function init() {
+            createFlower();
+            updateScore();
+        }
+
+        /* Гүл күлтелерін шеңбер бойымен орналастыру */
+        function createFlower() {
+            flowerContainer.innerHTML = '<div class="flower-center">8<br>Наурыз</div>';
+            const totalPetals = gameQuestions.length;
+
+            for (let i = 0; i < totalPetals; i++) {
+                const petal = document.createElement('div');
+                petal.className = 'petal';
+                petal.id = `petal-${i}`;
+                
+                // Егер бұрын жауап берілген болса, стилін сақтау
+                if (answeredPetals.has(i)) {
+                    petal.classList.add('answered');
+                }
+
+                // Күлтенің орналасу бұрышы (360 градусты 8-ге бөлеміз)
+                const angleDeg = i * (360 / totalPetals);
+                const angleRad = angleDeg * (Math.PI / 180);
+
+                // Координаталарын есептеу
+                const x = PETAL_RADIUS * Math.cos(angleRad);
+                const y = PETAL_RADIUS * Math.sin(angleRad);
+
+                // Күлтені орнына қойып, орталықтан сыртқа қарай бұру (rotate)
+                petal.style.transform = `translate(${x}px, ${y}px) rotate(${angleDeg + 90}deg)`;
+
+                // Санды қосу және оны тік (вертикаль) ұстау үшін кері бұру
+                const span = document.createElement('span');
+                span.innerText = i + 1;
+                span.style.transform = `rotate(${-(angleDeg + 90)}deg)`;
+                span.style.display = 'inline-block';
+                petal.appendChild(span);
+
+                // Басылған кездегі оқиға
+                petal.onclick = () => handlePetalClick(petal, i);
+
+                flowerContainer.appendChild(petal);
+            }
+        }
+
+        /* ================= ЛОГИКА: Күлтені басу ================= */
+        function handlePetalClick(petalEl, index) {
+            // Анимация: Bounce эффектісі
+            petalEl.classList.add('bounce');
+            setTimeout(() => petalEl.classList.remove('bounce'), 300);
+
+            // Егер жауап берілген болса, ескерту жасап тоқтату
+            if (answeredPetals.has(index)) {
+                setTimeout(() => {
+                    openModalMessage("Бұл сұраққа жауап берілген! Басқа күлтені таңдаңыз.");
+                }, 150);
+                return;
+            }
+
+            // Жаңа сұрақ болса, модалды ашу
+            currentPetalIndex = index;
+            setTimeout(() => {
+                openQuestionModal(gameQuestions[index]);
+            }, 150);
+        }
+
+        /* ================= МОДАЛ БАСҚАРУ ================= */
+        
+        // 1. Сұрақты ғана көрсететін терезе
+        function openQuestionModal(qData) {
+            modalQuestion.innerText = qData.q;
+            modalAnswer.innerText = qData.a;
+            
+            // Бастапқы күйге келтіру
+            modalAnswer.style.display = 'none';
+            answerActions.style.display = 'none';
+            btnShowAnswer.style.display = 'inline-block';
+            
+            quizModal.style.display = 'flex';
+        }
+
+        // 2. Қарапайым хабарлама көрсететін терезе (Сұрақ жауапталғанда)
+        function openModalMessage(msg) {
+            modalQuestion.innerText = msg;
+            modalAnswer.style.display = 'none';
+            answerActions.style.display = 'none';
+            btnShowAnswer.style.display = 'none';
+            quizModal.style.display = 'flex';
+        }
+
+        // Жауапты көрсету батырмасы басылғанда
+        function showAnswer() {
+            btnShowAnswer.style.display = 'none';
+            modalAnswer.style.display = 'block';
+            answerActions.style.display = 'flex';
+        }
+
+        // Дұрыс/Қате батырмалары басылғанда
+        function handleAnswer(isCorrect) {
+            if (isCorrect) {
+                score++;
+                updateScore();
+                fireConfetti();
+            }
+            
+            // Күлтені "Жауапталды" деп белгілеу
+            answeredPetals.add(currentPetalIndex);
+            document.getElementById(`petal-${currentPetalIndex}`).classList.add('answered');
+            
+            closeModal();
+        }
+
+        function closeModal() {
+            quizModal.style.display = 'none';
+            currentPetalIndex = null;
+        }
+
+        // Терезенің сыртына басқанда жабу
+        function handleOutsideClick(event) {
+            if (event.target === quizModal) {
+                closeModal();
+            }
+        }
+
+        function updateScore() {
+            scoreDisplay.innerText = `Ұпай: ${score}`;
+        }
+
+        /* ================= БАСҚАРУ БАТЫРМАЛАРЫ ================= */
+        function restartGame() {
+            score = 0;
+            answeredPetals.clear();
+            updateScore();
+            createFlower();
+            closeModal();
+        }
+
+        function shuffleGame() {
+            // Сұрақтарды кездейсоқ араластыру (Fisher-Yates)
+            for (let i = gameQuestions.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [gameQuestions[i], gameQuestions[j]] = [gameQuestions[j], gameQuestions[i]];
+            }
+            restartGame(); // Араластырған соң ойын жаңарады
+        }
+
+        /* ================= КОНФЕТТИ АНИМАЦИЯСЫ ================= */
+        function fireConfetti() {
+            const colors = ['#e84393', '#00b894', '#0984e3', '#feca57', '#d63031', '#6c5ce7'];
+            
+            for (let i = 0; i < 40; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti-piece';
+                
+                // Кездейсоқ позиция, түс және жылдамдық
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                confetti.style.opacity = Math.random();
+                
+                confettiContainer.appendChild(confetti);
+            }
+
+            // 4 секундтан соң конфеттилерді өшіру
+            setTimeout(() => {
+                confettiContainer.innerHTML = '';
+            }, 4000);
+        }
+
+        // Ойынды жүктеу
+        window.onload = init;
+
+    </script>
+</body>
+</html>
